@@ -10,6 +10,14 @@ The first version of [the coupon change](https://github.com/sqlbat/batmart/commi
 - [See the Drizzle fix](https://github.com/sqlbat/batmart/commit/3148873cf4e3a9a8c6456a94834085f66281543a). Postgres needs the same predicate in the conflict target to infer which index to use.
 - [Open the first revision](https://github.com/sqlbat/batmart/tree/demo/coupon-start) to replay the failure on a disposable database.
 
+## [Can checkout stay open while a million orders get tracking IDs?](https://github.com/sqlbat/batmart/pull/4)
+
+The first migration passed CI. On a busy store, generating a UUID for every existing order in one `ADD COLUMN` would block reads and writes for the entire table rewrite.
+
+1. Read [SQLBat’s first review](https://github.com/sqlbat/batmart/pull/4#pullrequestreview-6424816580). The linked demo database held one million synthetic orders.
+2. Compare the [staged change](https://github.com/sqlbat/batmart/commit/6b4899dc97dbbda74761872e0883007531ef1559). New orders get IDs immediately. Older orders display their IDs as each batch commits.
+3. Check [SQLBat’s follow-up](https://github.com/sqlbat/batmart/pull/4#pullrequestreview-6424842377) against the [actual migration plan](https://github.com/sqlbat/batmart/actions/runs/50510855463). The review anticipates a blocking `SET NOT NULL` scan. On Postgres 18, pgschema 2.0.2 adds the constraint with `NOT VALID`, commits, then runs `VALIDATE CONSTRAINT`. The scan allows ordinary reads and writes.
+
 ## Follow a checkout change
 
 1. Edit the [Drizzle tables](db/schema.ts) and [checkout logic](server/checkout.ts) together.
