@@ -57,6 +57,16 @@ jobs:
             git show "$BASE_SHA:db/schema.sql" > "$RUNNER_TEMP/base.sql"
             pgschema apply --file "$RUNNER_TEMP/base.sql" --auto-approve
           fi
+          if [[ -f "$RUNNER_TEMP/base.sql" ]]; then
+            {
+              echo '## Prepare tracking IDs before planning'
+              echo '```sql'
+              cat db/prepare-tracking.sql
+              echo '```'
+              echo 'Fill missing IDs in batches of 5,000 orders.'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          npm run db:prepare-tracking
           plan="$RUNNER_TEMP/plan"
           pgschema plan --file db/schema.sql --output-json "$plan.json" --output-sql "$plan.sql"
           {

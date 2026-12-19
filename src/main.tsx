@@ -103,7 +103,9 @@ function Storefront() {
                 {order.canceledAt ? <span {...stylex.props(s.detail)}>Canceled</span> :
                   <button type="button" disabled={busy} {...stylex.props(s.link)}
                     onClick={() => submit(`/api/orders/${order.id}/cancel`, "Order canceled.")}>Cancel</button>}
-                <span {...stylex.props(s.detail, s.tracking)}>Tracking ID <code>{order.trackingId}</code></span>
+                {order.trackingId && (
+                  <span {...stylex.props(s.detail, s.tracking)}>Tracking ID <code>{order.trackingId}</code></span>
+                )}
               </div>
             ))}
           </section>}
