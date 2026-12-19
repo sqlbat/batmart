@@ -1,0 +1,31 @@
+import { and, eq, isNull } from "drizzle-orm";
+import { db } from "../db/client";
+import { orders, products, redemptions } from "../db/schema";
+
+export class CheckoutError extends Error {}
+
+export async function checkout(customerId: string, productId: string, coupon: string) {
+  if (coupon && coupon !== "NIGHT20") throw new CheckoutError("Unknown coupon.");
+  return db.transaction(async tx => {
+    const [product] = await tx.select().from(products).where(eq(products.id, productId));
+    if (!product) throw new CheckoutError("Product unavailable.");
+
+    const totalCents = coupon ? Math.round(product.priceCents * 0.8) : product.priceCents;
+    const [order] = await tx.insert(orders).values({ customerId, productId, totalCents }).returning();
+    if (coupon) {
+      const [claim] = await tx.insert(redemptions)
+        .values({ customerId, coupon, orderId: order.id })
+        .onConflictDoNothing({ target: [redemptions.customerId, redemptions.coupon] })
+        .returning();
+      if (!claim) throw new CheckoutError("You already used this coupon.");
+    }
+    return order;
+  });
+}
+
+export async function cancel(customerId: string, orderId: string) {
+  const [order] = await db.update(orders).set({ canceledAt: new Date() })
+    .where(and(eq(orders.id, orderId), eq(orders.customerId, customerId), isNull(orders.canceledAt)))
+    .returning();
+  if (!order) throw new CheckoutError("Order unavailable for cancellation.");
+}

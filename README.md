@@ -1,2 +1,32 @@
-# batmart
-A sample online store with pull requests that show how SQLBat reviews Postgres migrations.
+# BatMart
+
+A coffee equipment store that shows how [SQLBat](https://sqlbat.com) reviews Postgres changes alongside the application code that depends on them.
+
+## Follow a checkout change
+
+1. Edit the [Drizzle tables](db/schema.ts) and [checkout logic](server/checkout.ts) together.
+2. Run `npm run schema:export` and commit [the generated SQL](db/schema.sql) with the TypeScript changes. SQLBat starts a review when a pull request changes a SQL file.
+3. Open the **BatMart** workflow summary on the PR to read the [pgschema](https://github.com/pgplex/pgschema) migration plan. CI checks the export, applies the plan to a disposable Postgres database initialized from the base branch, and runs the [checkout tests](server/checkout.test.ts).
+
+Drizzle defines the desired schema. pgschema computes and applies the changes needed to reach it.
+
+## Run locally
+
+Install Node.js 24, Docker Compose, and [pgschema 2.0.2](https://github.com/pgplex/pgschema/releases/tag/v2.0.2). Run these commands in Bash from the repository root.
+
+```bash
+npm ci
+docker compose up -d --wait
+export PGHOST=127.0.0.1 PGPORT=5433 PGUSER=batmart PGPASSWORD=batmart PGDATABASE=batmart PGSSLMODE=disable
+export PGSCHEMA_PLAN_HOST="$PGHOST" PGSCHEMA_PLAN_PORT="$PGPORT" PGSCHEMA_PLAN_DB=postgres
+export PGSCHEMA_PLAN_USER="$PGUSER" PGSCHEMA_PLAN_PASSWORD="$PGPASSWORD" PGSCHEMA_PLAN_SSLMODE=disable
+npm run db:plan
+npm run db:apply -- --auto-approve
+npm run db:seed
+npm test
+npm run dev
+```
+
+Open [BatMart](http://127.0.0.1:3000), select a product, and use **NIGHT20** for 20% off. Try placing another order with the same coupon. Each browser session is a guest customer. Orders are simulated and require no payment.
+
+Run `npm run build` to type-check and bundle the React and StyleX storefront. Use `npm start` to serve the build with the Node.js API. Stop Postgres with `docker compose down`.

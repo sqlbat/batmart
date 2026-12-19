@@ -1,0 +1,42 @@
+{
+  "name": "batmart",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "tsx server/index.ts",
+    "build": "tsc --noEmit && vite build",
+    "start": "tsx server/index.ts --production",
+    "schema:export": "drizzle-kit export --dialect postgresql --schema ./db/schema.ts > db/schema.sql",
+    "db:plan": "pgschema plan --file db/schema.sql",
+    "db:apply": "pgschema apply --file db/schema.sql",
+    "db:seed": "tsx db/seed.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource/instrument-serif": "5.3.1",
+    "@stylexjs/stylex": "0.19.2",
+    "drizzle-orm": "0.45.4",
+    "express": "5.3.0",
+    "lucide-react": "0.577.0",
+    "postgres": "3.4.11",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "4.23.16"
+  },
+  "devDependencies": {
+    "@stylexjs/unplugin": "0.19.2",
+    "@types/express": "5.0.6",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "drizzle-kit": "0.31.11",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
+  }
+}
