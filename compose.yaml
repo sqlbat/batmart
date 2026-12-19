@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: batmart
+      POSTGRES_PASSWORD: batmart
+      POSTGRES_DB: batmart
+    volumes:
+      - batmart-data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "batmart"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  batmart-data:

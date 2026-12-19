@@ -1,0 +1,76 @@
+name: BatMart
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checkout:
+    name: Migration plan and checkout tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: batmart
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGDATABASE: batmart
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGSSLMODE: disable
+      PGSCHEMA_PLAN_HOST: 127.0.0.1
+      PGSCHEMA_PLAN_DB: postgres
+      PGSCHEMA_PLAN_USER: postgres
+      PGSCHEMA_PLAN_PASSWORD: postgres
+      PGSCHEMA_PLAN_SSLMODE: disable
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Verify Drizzle export
+        run: |
+          npm run schema:export
+          git diff --exit-code -- db/schema.sql
+      - name: Install pgschema
+        run: |
+          curl -fsSL https://github.com/pgplex/pgschema/releases/download/v2.0.2/pgschema-2.0.2-linux-amd64 -o /tmp/pgschema
+          echo '6cb796263b7b1ea52f56c423486852d0c6ca4fbeb5601a776b5162e1150144fc  /tmp/pgschema' | sha256sum -c -
+          sudo install /tmp/pgschema /usr/local/bin/pgschema
+      - name: Plan and apply against the base schema
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ -n "$BASE_SHA" ]] && git cat-file -e "$BASE_SHA:db/schema.sql" 2>/dev/null; then
+            git show "$BASE_SHA:db/schema.sql" > "$RUNNER_TEMP/base.sql"
+            pgschema apply --file "$RUNNER_TEMP/base.sql" --auto-approve
+          fi
+          plan="$RUNNER_TEMP/plan"
+          pgschema plan --file db/schema.sql --output-json "$plan.json" --output-sql "$plan.sql"
+          {
+            echo '## pgschema migration plan'
+            if [[ -s "$plan.sql" ]]; then
+              echo '```sql'
+              cat "$plan.sql"
+              echo
+              echo '```'
+            else
+              echo 'No schema changes.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          pgschema apply --plan "$plan.json" --auto-approve
+      - run: npm run db:seed
+      - run: npm test
+      - run: npm run build
