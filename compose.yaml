@@ -5,6 +5,8 @@ services:
       POSTGRES_USER: batmart
       POSTGRES_PASSWORD: batmart
       POSTGRES_DB: batmart
+    volumes:
+      - batmart-data:/var/lib/postgresql
     ports:
       - "127.0.0.1:5433:5432"
     healthcheck:
@@ -12,3 +14,6 @@ services:
       interval: 2s
       timeout: 3s
       retries: 15
+
+volumes:
+  batmart-data:
