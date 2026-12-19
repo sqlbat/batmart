@@ -71,6 +71,7 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           pgschema apply --plan "$plan.json" --auto-approve
+      - run: npm run db:backfill
       - run: npm run db:seed
       - run: npm test
       - run: npm run build

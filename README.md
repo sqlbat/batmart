@@ -30,10 +30,13 @@ export PGSCHEMA_PLAN_HOST="$PGHOST" PGSCHEMA_PLAN_PORT="$PGPORT" PGSCHEMA_PLAN_D
 export PGSCHEMA_PLAN_USER="$PGUSER" PGSCHEMA_PLAN_PASSWORD="$PGPASSWORD" PGSCHEMA_PLAN_SSLMODE=disable
 npm run db:plan
 npm run db:apply -- --auto-approve
+npm run db:backfill
 npm run db:seed
 npm test
 npm run dev
 ```
+
+When upgrading from the original checkout, stop the app before applying the schema. Run `npm run db:backfill` after a successful apply with the same Postgres environment to release previously canceled coupons. The backfill is safe to repeat.
 
 Open [BatMart](http://127.0.0.1:3000), select a product, and use **NIGHT20** for 20% off. Try placing another order with the same coupon. Each browser session is a guest customer. Orders are simulated and require no payment.
 

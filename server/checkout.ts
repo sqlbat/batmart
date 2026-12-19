@@ -15,17 +15,25 @@ export async function checkout(customerId: string, productId: string, coupon: st
     if (coupon) {
       const [claim] = await tx.insert(redemptions)
         .values({ customerId, coupon, orderId: order.id })
-        .onConflictDoNothing({ target: [redemptions.customerId, redemptions.coupon] })
+        .onConflictDoNothing({
+          target: [redemptions.customerId, redemptions.coupon],
+          where: isNull(redemptions.releasedAt),
+        })
         .returning();
-      if (!claim) throw new CheckoutError("You already used this coupon.");
+      if (!claim) throw new CheckoutError("This coupon is in use. Cancel the original order to use it again.");
     }
     return order;
   });
 }
 
 export async function cancel(customerId: string, orderId: string) {
-  const [order] = await db.update(orders).set({ canceledAt: new Date() })
-    .where(and(eq(orders.id, orderId), eq(orders.customerId, customerId), isNull(orders.canceledAt)))
-    .returning();
-  if (!order) throw new CheckoutError("Order unavailable for cancellation.");
+  await db.transaction(async tx => {
+    const [order] = await tx.update(orders).set({ canceledAt: new Date() })
+      .where(and(eq(orders.id, orderId), eq(orders.customerId, customerId), isNull(orders.canceledAt)))
+      .returning();
+    if (!order) throw new CheckoutError("Order unavailable for cancellation.");
+
+    await tx.update(redemptions).set({ releasedAt: order.canceledAt })
+      .where(eq(redemptions.orderId, order.id));
+  });
 }
