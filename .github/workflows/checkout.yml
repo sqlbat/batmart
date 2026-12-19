@@ -71,7 +71,7 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           pgschema apply --plan "$plan.json" --auto-approve
-          psql -v ON_ERROR_STOP=1 -f db/release-canceled.sql
+      - run: npm run db:backfill
       - run: npm run db:seed
       - run: npm test
       - run: npm run build

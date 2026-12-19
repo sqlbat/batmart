@@ -13,7 +13,9 @@
     "db:plan": "pgschema plan --file db/schema.sql",
     "db:apply": "pgschema apply --file db/schema.sql",
     "db:seed": "tsx db/seed.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "postdb:apply": "npm run db:backfill",
+    "db:backfill": "tsx db/backfill.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
