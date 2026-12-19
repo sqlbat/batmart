@@ -15,10 +15,7 @@ export async function checkout(customerId: string, productId: string, coupon: st
     if (coupon) {
       const [claim] = await tx.insert(redemptions)
         .values({ customerId, coupon, orderId: order.id })
-        .onConflictDoNothing({
-          target: [redemptions.customerId, redemptions.coupon],
-          where: isNull(redemptions.releasedAt),
-        })
+        .onConflictDoNothing({ target: [redemptions.customerId, redemptions.coupon] })
         .returning();
       if (!claim) throw new CheckoutError("This coupon is in use. Cancel the original order to use it again.");
     }
