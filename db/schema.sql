@@ -1,5 +1,6 @@
 CREATE TABLE "orders" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"tracking_id" uuid DEFAULT gen_random_uuid() NOT NULL,
 	"customer_id" uuid NOT NULL,
 	"product_id" text NOT NULL,
 	"total_cents" integer NOT NULL,

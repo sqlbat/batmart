@@ -10,6 +10,15 @@ The first version of [the coupon change](https://github.com/sqlbat/batmart/commi
 - [See the Drizzle fix](https://github.com/sqlbat/batmart/commit/3148873cf4e3a9a8c6456a94834085f66281543a). Postgres needs the same predicate in the conflict target to infer which index to use.
 - [Open the first revision](https://github.com/sqlbat/batmart/tree/demo/coupon-start) to replay the failure on a disposable database.
 
+## [Can checkout stay open while a million orders get tracking IDs?](https://github.com/sqlbat/batmart/pull/4)
+
+The first migration passed CI. On a busy store, generating a UUID for every existing order in one `ADD COLUMN` would block reads and writes for the entire table rewrite.
+
+1. Read [SQLBat’s first review](https://github.com/sqlbat/batmart/pull/4#pullrequestreview-6424816580). The linked demo database held one million synthetic orders.
+2. Compare the [staged change](https://github.com/sqlbat/batmart/commit/6b4899dc97dbbda74761872e0883007531ef1559). New orders get IDs immediately. Older orders display their IDs as each batch commits.
+3. Inspect the [executed migration plan](https://github.com/sqlbat/batmart/actions/runs/50510855463). Both revisions declare the same final Drizzle schema. After the backfill, pgschema 2.0.2 adds the Postgres 18 constraint with `NOT VALID`, commits, then runs `VALIDATE CONSTRAINT`. The scan allows ordinary reads and writes.
+4. Read [SQLBat’s review of the staged rollout](https://github.com/sqlbat/batmart/pull/4#pullrequestreview-6424959910). It explains why separating the default from column creation avoids a rewrite and reports **Low Risk · 0 findings**.
+
 ## Follow a checkout change
 
 1. Edit the [Drizzle tables](db/schema.ts) and [checkout logic](server/checkout.ts) together.
@@ -28,6 +37,7 @@ docker compose up -d --wait
 export PGHOST=127.0.0.1 PGPORT=5433 PGUSER=batmart PGPASSWORD=batmart PGDATABASE=batmart PGSSLMODE=disable
 export PGSCHEMA_PLAN_HOST="$PGHOST" PGSCHEMA_PLAN_PORT="$PGPORT" PGSCHEMA_PLAN_DB=postgres
 export PGSCHEMA_PLAN_USER="$PGUSER" PGSCHEMA_PLAN_PASSWORD="$PGPASSWORD" PGSCHEMA_PLAN_SSLMODE=disable
+npm run db:prepare-tracking
 npm run db:plan
 npm run db:apply -- --auto-approve
 npm run db:backfill
@@ -35,6 +45,8 @@ npm run db:seed
 npm test
 npm run dev
 ```
+
+For existing stores, run `npm run db:prepare-tracking` **before** planning or applying the final schema. It adds a nullable UUID column, sets the default for future orders, then fills missing IDs in batches of 5,000. You can rerun it after an interruption. On a fresh database, pgschema creates the table directly.
 
 When upgrading from the original checkout, stop the app before applying the schema. Run `npm run db:backfill` after a successful apply with the same Postgres environment to release previously canceled coupons. The backfill is safe to repeat.
 

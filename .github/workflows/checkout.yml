@@ -57,6 +57,18 @@ jobs:
             git show "$BASE_SHA:db/schema.sql" > "$RUNNER_TEMP/base.sql"
             pgschema apply --file "$RUNNER_TEMP/base.sql" --auto-approve
           fi
+          prepare_tracking=false
+          if [[ -f "$RUNNER_TEMP/base.sql" ]] && ! grep -q '"tracking_id"' "$RUNNER_TEMP/base.sql"; then
+            prepare_tracking=true
+            {
+              echo '## Prepare tracking IDs before planning'
+              echo '```sql'
+              cat db/prepare-tracking.sql
+              echo '```'
+              echo 'Fill missing IDs in batches of 5,000 orders.'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          npm run db:prepare-tracking
           plan="$RUNNER_TEMP/plan"
           pgschema plan --file db/schema.sql --output-json "$plan.json" --output-sql "$plan.sql"
           {
@@ -70,6 +82,11 @@ jobs:
               echo 'No schema changes.'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$prepare_tracking" == true ]]; then
+            # PostgreSQL 18 can validate existing rows separately from the exclusive DDL lock.
+            grep -F 'ADD CONSTRAINT orders_tracking_id_not_null NOT NULL tracking_id NOT VALID' "$plan.sql"
+            grep -F 'VALIDATE CONSTRAINT orders_tracking_id_not_null' "$plan.sql"
+          fi
           pgschema apply --plan "$plan.json" --auto-approve
       - run: npm run db:backfill
       - run: npm run db:seed
