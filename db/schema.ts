@@ -21,6 +21,9 @@ export const redemptions = pgTable("coupon_redemptions", {
   orderId: uuid("order_id").primaryKey().references(() => orders.id),
   customerId: uuid("customer_id").notNull(),
   coupon: text().notNull(),
+  releasedAt: timestamp("released_at", { withTimezone: true }),
 }, table => [
-  uniqueIndex("one_redemption_per_customer").on(table.customerId, table.coupon),
+  uniqueIndex("one_active_redemption_per_customer")
+    .on(table.customerId, table.coupon)
+    .where(sql`${table.releasedAt} is null`),
 ]);

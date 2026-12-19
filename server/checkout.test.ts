@@ -6,10 +6,13 @@ import { orders, redemptions } from "../db/schema";
 import { cancel, checkout } from "./checkout";
 
 const customer = randomUUID();
+const returningCustomer = randomUUID();
 
 afterAll(async () => {
-  await db.delete(redemptions).where(eq(redemptions.customerId, customer));
-  await db.delete(orders).where(eq(orders.customerId, customer));
+  for (const id of [customer, returningCustomer]) {
+    await db.delete(redemptions).where(eq(redemptions.customerId, id));
+    await db.delete(orders).where(eq(orders.customerId, id));
+  }
   await client.end();
 });
 
@@ -29,4 +32,14 @@ test("only the owner can cancel an order", async () => {
   await expect(cancel(randomUUID(), order.id)).rejects.toThrow("Order unavailable");
   await cancel(customer, order.id);
   await expect(cancel(customer, order.id)).rejects.toThrow("Order unavailable");
+});
+
+test("canceling an order releases its coupon exactly once", async () => {
+  const first = await checkout(returningCustomer, "cup", "NIGHT20");
+  await expect(checkout(returningCustomer, "pot", "NIGHT20")).rejects.toThrow("in use");
+  await cancel(returningCustomer, first.id);
+
+  const replacement = await checkout(returningCustomer, "pot", "NIGHT20");
+  expect(replacement.totalCents).toBe(5440);
+  await expect(checkout(returningCustomer, "cup", "NIGHT20")).rejects.toThrow("in use");
 });
