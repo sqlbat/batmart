@@ -2,6 +2,14 @@
 
 A coffee equipment store that shows how [SQLBat](https://sqlbat.com) reviews Postgres changes alongside the application code that depends on them.
 
+## [Can a canceled order give you your coupon back?](https://github.com/sqlbat/batmart/pull/2)
+
+The first version of [the coupon change](https://github.com/sqlbat/batmart/commit/b95ff9be1b284634627b460ab1f735088ef1a9b7) passes the migration step but breaks checkout for **every** coupon user. Can you spot why?
+
+- [Read the migration plan and failing test](https://github.com/sqlbat/batmart/actions/runs/50460056275). Look for the partial unique index on active coupons.
+- [See the Drizzle fix](https://github.com/sqlbat/batmart/commit/3148873cf4e3a9a8c6456a94834085f66281543a). Postgres needs the same predicate in the conflict target to infer which index to use.
+- [Open the first revision](https://github.com/sqlbat/batmart/tree/demo/coupon-start) to replay the failure on a disposable database.
+
 ## Follow a checkout change
 
 1. Edit the [Drizzle tables](db/schema.ts) and [checkout logic](server/checkout.ts) together.
