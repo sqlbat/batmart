@@ -8,7 +8,7 @@ import type { products, orders } from "../db/schema";
 
 type Store = {
   products: (typeof products.$inferSelect)[];
-  orders: (Pick<typeof orders.$inferSelect, "id" | "productId" | "totalCents"> & { canceledAt: string | null })[];
+  orders: (Pick<typeof orders.$inferSelect, "id" | "trackingId" | "productId" | "totalCents"> & { canceledAt: string | null })[];
 };
 
 const dollars = (cents: number) => "$" + (cents / 100).toFixed(2);
@@ -103,6 +103,7 @@ function Storefront() {
                 {order.canceledAt ? <span {...stylex.props(s.detail)}>Canceled</span> :
                   <button type="button" disabled={busy} {...stylex.props(s.link)}
                     onClick={() => submit(`/api/orders/${order.id}/cancel`, "Order canceled.")}>Cancel</button>}
+                <span {...stylex.props(s.detail, s.tracking)}>Tracking ID <code>{order.trackingId}</code></span>
               </div>
             ))}
           </section>}
@@ -135,6 +136,7 @@ const s = stylex.create({
   buy: { font: "inherit", padding: 14, border: 0, borderRadius: 8, color: "white", cursor: "pointer",
     backgroundColor: { default: "#a53c18", ":hover": "#813111", ":disabled": "#77665a" } },
   history: { marginTop: 30 },
+  tracking: { width: "100%", overflowWrap: "anywhere", userSelect: "all" },
   order: { borderBottom: "1px solid #dcd6cc", paddingBlock: 14, fontSize: 14 },
 });
 
