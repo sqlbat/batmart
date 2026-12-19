@@ -14,7 +14,6 @@
     "db:apply": "pgschema apply --file db/schema.sql",
     "db:seed": "tsx db/seed.ts",
     "test": "vitest run",
-    "postdb:apply": "npm run db:backfill",
     "db:backfill": "tsx db/backfill.ts"
   },
   "dependencies": {
