@@ -25,4 +25,5 @@ CREATE TABLE "coupon_redemptions" (
 
 ALTER TABLE "orders" ADD CONSTRAINT "orders_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;
 ALTER TABLE "coupon_redemptions" ADD CONSTRAINT "coupon_redemptions_order_id_orders_id_fk" FOREIGN KEY ("order_id") REFERENCES "public"."orders"("id") ON DELETE no action ON UPDATE no action;
+CREATE UNIQUE INDEX "orders_tracking_id_idx" ON "orders" USING btree ("tracking_id");
 CREATE UNIQUE INDEX "one_active_redemption_per_customer" ON "coupon_redemptions" USING btree ("customer_id","coupon") WHERE "coupon_redemptions"."released_at" is null;
