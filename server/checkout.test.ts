@@ -34,6 +34,20 @@ test("only the owner can cancel an order", async () => {
   await expect(cancel(customer, order.id)).rejects.toThrow("Order unavailable");
 });
 
+test("concurrent orders get distinct receipt numbers that survive cancellation", async () => {
+  const [first, second] = await Promise.all([
+    checkout(customer, "cup", ""),
+    checkout(customer, "cup", ""),
+  ]);
+  expect(first.receiptNumber).toBeGreaterThan(0);
+  expect(second.receiptNumber).toBeGreaterThan(0);
+  expect(first.receiptNumber).not.toBe(second.receiptNumber);
+
+  await cancel(customer, first.id);
+  const [saved] = await db.select().from(orders).where(eq(orders.id, first.id));
+  expect(saved.receiptNumber).toBe(first.receiptNumber);
+});
+
 test("canceling an order releases its coupon exactly once", async () => {
   const first = await checkout(returningCustomer, "cup", "NIGHT20");
   await expect(checkout(returningCustomer, "pot", "NIGHT20")).rejects.toThrow("in use");
