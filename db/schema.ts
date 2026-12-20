@@ -1,4 +1,4 @@
-import { check, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 export const products = pgTable("products", {
@@ -14,6 +14,7 @@ export const orders = pgTable("orders", {
   customerId: uuid("customer_id").notNull(),
   productId: text("product_id").notNull().references(() => products.id),
   totalCents: integer("total_cents").notNull(),
+  giftWrap: boolean("gift_wrap").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   canceledAt: timestamp("canceled_at", { withTimezone: true }),
 });
