@@ -11,6 +11,7 @@
     "start": "tsx server/index.ts --production",
     "schema:export": "drizzle-kit export --dialect postgresql --schema ./db/schema.ts > db/schema.sql",
     "db:prepare-tracking": "tsx db/prepare-tracking.ts",
+    "db:prepare-receipts": "tsx db/prepare-receipts.ts",
     "db:plan": "pgschema plan --file db/schema.sql",
     "db:apply": "pgschema apply --file db/schema.sql",
     "db:seed": "tsx db/seed.ts",

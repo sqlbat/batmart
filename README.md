@@ -38,6 +38,7 @@ export PGHOST=127.0.0.1 PGPORT=5433 PGUSER=batmart PGPASSWORD=batmart PGDATABASE
 export PGSCHEMA_PLAN_HOST="$PGHOST" PGSCHEMA_PLAN_PORT="$PGPORT" PGSCHEMA_PLAN_DB=postgres
 export PGSCHEMA_PLAN_USER="$PGUSER" PGSCHEMA_PLAN_PASSWORD="$PGPASSWORD" PGSCHEMA_PLAN_SSLMODE=disable
 npm run db:prepare-tracking
+npm run db:prepare-receipts
 npm run db:plan
 npm run db:apply -- --auto-approve
 npm run db:backfill
@@ -46,7 +47,7 @@ npm test
 npm run dev
 ```
 
-For existing stores, run `npm run db:prepare-tracking` **before** planning or applying the final schema. It adds a nullable UUID column, sets the default for future orders, then fills missing IDs in batches of 5,000. You can rerun it after an interruption. On a fresh database, pgschema creates the table directly.
+For existing stores, run `npm run db:prepare-tracking` **before** planning or applying the final schema. It adds a nullable UUID column, sets the default for future orders, then fills missing IDs in batches of 5,000. You can rerun it after an interruption. Then run `npm run db:prepare-receipts` to set a sequence default for new orders and fill existing receipts in the same batch sizes. The final pgschema plan enforces non-null values and builds the unique index concurrently. On a fresh database, pgschema creates the table directly.
 
 When upgrading from the original checkout, stop the app before applying the schema. Run `npm run db:backfill` after a successful apply with the same Postgres environment to release previously canceled coupons. The backfill is safe to repeat.
 

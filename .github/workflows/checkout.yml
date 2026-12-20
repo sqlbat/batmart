@@ -69,6 +69,7 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
           npm run db:prepare-tracking
+          npm run db:prepare-receipts
           plan="$RUNNER_TEMP/plan"
           pgschema plan --file db/schema.sql --output-json "$plan.json" --output-sql "$plan.sql"
           {
@@ -86,6 +87,11 @@ jobs:
             # PostgreSQL 18 can validate existing rows separately from the exclusive DDL lock.
             grep -F 'ADD CONSTRAINT orders_tracking_id_not_null NOT NULL tracking_id NOT VALID' "$plan.sql"
             grep -F 'VALIDATE CONSTRAINT orders_tracking_id_not_null' "$plan.sql"
+          fi
+          if [[ -f "$RUNNER_TEMP/base.sql" ]] && ! grep -q '"receipt_number"' "$RUNNER_TEMP/base.sql"; then
+            grep -F 'ADD CONSTRAINT orders_receipt_number_not_null NOT NULL receipt_number NOT VALID' "$plan.sql"
+            grep -F 'VALIDATE CONSTRAINT orders_receipt_number_not_null' "$plan.sql"
+            grep -F 'CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS orders_receipt_number_unique' "$plan.sql"
           fi
           pgschema apply --plan "$plan.json" --auto-approve
       - run: npm run db:backfill
