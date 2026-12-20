@@ -35,6 +35,15 @@ test("gift wrapping is opt-in and free", async () => {
   expect(wrapped.totalCents).toBe(plain.totalCents);
 });
 
+test("older checkout writers can omit gift_wrap", async () => {
+  const [order] = await client`
+    INSERT INTO orders (customer_id, product_id, total_cents)
+    VALUES (${customer}, 'cup', 2400)
+    RETURNING gift_wrap
+  `;
+  expect(order.gift_wrap).toBe(false);
+});
+
 test("only the owner can cancel an order", async () => {
   const order = await checkout(customer, "pot", "");
   await expect(cancel(randomUUID(), order.id)).rejects.toThrow("Order unavailable");

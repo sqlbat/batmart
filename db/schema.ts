@@ -14,7 +14,7 @@ export const orders = pgTable("orders", {
   customerId: uuid("customer_id").notNull(),
   productId: text("product_id").notNull().references(() => products.id),
   totalCents: integer("total_cents").notNull(),
-  giftWrap: boolean("gift_wrap").notNull(),
+  giftWrap: boolean("gift_wrap").default(false).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   canceledAt: timestamp("canceled_at", { withTimezone: true }),
 });

@@ -4,7 +4,7 @@ CREATE TABLE "orders" (
 	"customer_id" uuid NOT NULL,
 	"product_id" text NOT NULL,
 	"total_cents" integer NOT NULL,
-	"gift_wrap" boolean NOT NULL,
+	"gift_wrap" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"canceled_at" timestamp with time zone
 );
