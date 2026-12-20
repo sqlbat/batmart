@@ -7,9 +7,10 @@ import { cancel, checkout } from "./checkout";
 
 const customer = randomUUID();
 const returningCustomer = randomUUID();
+const buyer = randomUUID();
 
 afterAll(async () => {
-  for (const id of [customer, returningCustomer]) {
+  for (const id of [customer, returningCustomer, buyer]) {
     await db.delete(redemptions).where(eq(redemptions.customerId, id));
     await db.delete(orders).where(eq(orders.customerId, id));
   }
@@ -24,6 +25,7 @@ test("only one concurrent checkout can redeem NIGHT20 and the loser rolls back",
   expect(results.filter(result => result.status === "rejected")).toHaveLength(1);
   const saved = await db.select().from(orders).where(eq(orders.customerId, customer));
   expect(saved).toHaveLength(1);
+  expect(saved[0].quantity).toBe(1);
   expect(saved[0].totalCents).toBe(1920);
 });
 
@@ -42,4 +44,17 @@ test("canceling an order releases its coupon exactly once", async () => {
   const replacement = await checkout(returningCustomer, "pot", "NIGHT20");
   expect(replacement.totalCents).toBe(5440);
   await expect(checkout(returningCustomer, "cup", "NIGHT20")).rejects.toThrow("in use");
+});
+
+test("NIGHT20 discounts the full quantity with one redemption", async () => {
+  const order = await checkout(returningCustomer, "cup", "", 3);
+  expect(order.totalCents).toBe(7200);
+  const discounted = await checkout(buyer, "cup", "NIGHT20", 3);
+  expect(discounted.quantity).toBe(3);
+  expect(discounted.totalCents).toBe(5760);
+  await cancel(buyer, discounted.id);
+});
+
+test.each([0, -1, 1.5, 11])("rejects quantity %s", async quantity => {
+  await expect(checkout(customer, "cup", "", quantity)).rejects.toThrow("quantity");
 });

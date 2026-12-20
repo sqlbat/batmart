@@ -29,9 +29,9 @@ app.get("/api/store", async (_, res) => {
 });
 
 app.post("/api/orders", async (req, res) => {
-  const { productId, coupon } = req.body ?? {};
+  const { productId, coupon, quantity } = req.body ?? {};
   if (typeof productId !== "string" || typeof coupon !== "string") throw new CheckoutError("Invalid order.");
-  const order = await checkout(res.locals.customerId, productId, coupon.trim().toUpperCase());
+  const order = await checkout(res.locals.customerId, productId, coupon.trim().toUpperCase(), quantity);
   res.status(201).json(order);
 });
 
