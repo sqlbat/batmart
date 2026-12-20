@@ -3,7 +3,7 @@ CREATE TABLE "orders" (
 	"tracking_id" uuid DEFAULT gen_random_uuid() NOT NULL,
 	"customer_id" uuid NOT NULL,
 	"product_id" text NOT NULL,
-	"quantity" integer NOT NULL,
+	"quantity" integer DEFAULT 1 NOT NULL,
 	"total_cents" integer NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"canceled_at" timestamp with time zone
