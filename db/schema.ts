@@ -11,6 +11,7 @@ export const products = pgTable("products", {
 export const orders = pgTable("orders", {
   id: uuid().defaultRandom().primaryKey(),
   trackingId: uuid("tracking_id").defaultRandom().notNull(),
+  receiptNumber: integer("receipt_number").generatedAlwaysAsIdentity().unique(),
   customerId: uuid("customer_id").notNull(),
   productId: text("product_id").notNull().references(() => products.id),
   totalCents: integer("total_cents").notNull(),
