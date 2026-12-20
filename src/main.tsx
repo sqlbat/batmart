@@ -8,7 +8,7 @@ import type { products, orders } from "../db/schema";
 
 type Store = {
   products: (typeof products.$inferSelect)[];
-  orders: (Pick<typeof orders.$inferSelect, "id" | "trackingId" | "productId" | "totalCents"> & { canceledAt: string | null })[];
+  orders: (Pick<typeof orders.$inferSelect, "id" | "trackingId" | "productId" | "quantity" | "totalCents"> & { canceledAt: string | null })[];
 };
 
 const dollars = (cents: number) => "$" + (cents / 100).toFixed(2);
@@ -22,6 +22,7 @@ async function load(): Promise<Store> {
 function Storefront() {
   const [store, setStore] = useState<Store>();
   const [selection, setSelection] = useState("");
+  const [quantity, setQuantity] = useState(1);
   const [coupon, setCoupon] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -37,7 +38,7 @@ function Storefront() {
       const response = await fetch(path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: product.id, coupon }),
+        body: JSON.stringify({ productId: product.id, coupon, quantity }),
       });
       if (!response.ok) {
         setNotice((await response.json()).error);
@@ -57,7 +58,8 @@ function Storefront() {
   if (!store.products.length) return <p>Run npm run db:seed to stock the shop.</p>;
   const product = store.products.find(item => item.id === selection) ?? store.products[0];
   const discount = coupon.trim().toUpperCase() === "NIGHT20";
-  const total = discount ? Math.round(product.priceCents * 0.8) : product.priceCents;
+  const subtotal = product.priceCents * quantity;
+  const total = discount ? Math.round(subtotal * 0.8) : subtotal;
 
   return (
     <main {...stylex.props(s.page)}>
@@ -87,6 +89,11 @@ function Storefront() {
           }}>
             <h2 {...stylex.props(s.heading)}><ShoppingBag size={21} />Checkout</h2>
             <div {...stylex.props(s.row)}>{product.name}<span>{dollars(product.priceCents)}</span></div>
+            <label htmlFor="quantity">Quantity</label>
+            <select id="quantity" {...stylex.props(s.input)} disabled={busy} value={quantity}
+              onChange={event => { setQuantity(Number(event.target.value)); setNotice(""); }}>
+              {Array.from({ length: 10 }, (_, i) => <option key={i}>{i + 1}</option>)}
+            </select>
             <label htmlFor="coupon">Coupon code</label>
             <input id="coupon" {...stylex.props(s.input)} disabled={busy} value={coupon}
               onChange={event => { setCoupon(event.target.value); setNotice(""); }} />
@@ -99,7 +106,7 @@ function Storefront() {
             <h2 {...stylex.props(s.heading)}>Recent orders</h2>
             {store.orders.map(order => (
               <div key={order.id} {...stylex.props(s.row, s.order)}>
-                <span>{store.products.find(item => item.id === order.productId)?.name} · {dollars(order.totalCents)}</span>
+                <span>{order.quantity} × {store.products.find(item => item.id === order.productId)?.name} · {dollars(order.totalCents)}</span>
                 {order.canceledAt ? <span {...stylex.props(s.detail)}>Canceled</span> :
                   <button type="button" disabled={busy} {...stylex.props(s.link)}
                     onClick={() => submit(`/api/orders/${order.id}/cancel`, "Order canceled.")}>Cancel</button>}

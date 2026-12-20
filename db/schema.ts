@@ -13,6 +13,7 @@ export const orders = pgTable("orders", {
   trackingId: uuid("tracking_id").defaultRandom().notNull(),
   customerId: uuid("customer_id").notNull(),
   productId: text("product_id").notNull().references(() => products.id),
+  quantity: integer().default(1).notNull(),
   totalCents: integer("total_cents").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   canceledAt: timestamp("canceled_at", { withTimezone: true }),
