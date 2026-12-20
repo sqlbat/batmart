@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import express, { type ErrorRequestHandler } from "express";
 import { db } from "../db/client";
 import { orders, products } from "../db/schema";
@@ -26,6 +26,17 @@ app.get("/api/store", async (_, res) => {
   const recent = await db.select().from(orders).where(eq(orders.customerId, res.locals.customerId))
     .orderBy(desc(orders.createdAt)).limit(10);
   res.json({ products: catalog, orders: recent });
+});
+
+app.get("/api/tracking/:trackingId", async (req, res) => {
+  const { trackingId } = req.params;
+  if (!uuid.test(trackingId)) return res.sendStatus(400);
+  const [order] = await db.select().from(orders).where(and(
+    eq(orders.trackingId, trackingId),
+    eq(orders.customerId, res.locals.customerId),
+  ));
+  if (!order) return res.sendStatus(404);
+  res.json(order);
 });
 
 app.post("/api/orders", async (req, res) => {

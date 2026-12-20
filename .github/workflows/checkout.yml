@@ -56,6 +56,7 @@ jobs:
           if [[ -n "$BASE_SHA" ]] && git cat-file -e "$BASE_SHA:db/schema.sql" 2>/dev/null; then
             git show "$BASE_SHA:db/schema.sql" > "$RUNNER_TEMP/base.sql"
             pgschema apply --file "$RUNNER_TEMP/base.sql" --auto-approve
+            psql -X -v ON_ERROR_STOP=1 -f db/prepare-lookup.sql
           fi
           prepare_tracking=false
           if [[ -f "$RUNNER_TEMP/base.sql" ]] && ! grep -q '"tracking_id"' "$RUNNER_TEMP/base.sql"; then

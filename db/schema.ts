@@ -16,7 +16,9 @@ export const orders = pgTable("orders", {
   totalCents: integer("total_cents").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   canceledAt: timestamp("canceled_at", { withTimezone: true }),
-});
+}, table => [
+  uniqueIndex("orders_tracking_id_idx").on(table.trackingId),
+]);
 
 export const redemptions = pgTable("coupon_redemptions", {
   orderId: uuid("order_id").primaryKey().references(() => orders.id),
