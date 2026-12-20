@@ -27,6 +27,23 @@ test("only one concurrent checkout can redeem NIGHT20 and the loser rolls back",
   expect(saved[0].totalCents).toBe(1920);
 });
 
+test("gift wrapping is opt-in and free", async () => {
+  const wrapped = await checkout(customer, "cup", "", true);
+  const plain = await checkout(customer, "cup", "");
+  expect(wrapped.giftWrap).toBe(true);
+  expect(plain.giftWrap).toBe(false);
+  expect(wrapped.totalCents).toBe(plain.totalCents);
+});
+
+test("older checkout writers can omit gift_wrap", async () => {
+  const [order] = await client`
+    INSERT INTO orders (customer_id, product_id, total_cents)
+    VALUES (${customer}, 'cup', 2400)
+    RETURNING gift_wrap
+  `;
+  expect(order.gift_wrap).toBe(false);
+});
+
 test("only the owner can cancel an order", async () => {
   const order = await checkout(customer, "pot", "");
   await expect(cancel(randomUUID(), order.id)).rejects.toThrow("Order unavailable");

@@ -8,7 +8,7 @@ import type { products, orders } from "../db/schema";
 
 type Store = {
   products: (typeof products.$inferSelect)[];
-  orders: (Pick<typeof orders.$inferSelect, "id" | "trackingId" | "productId" | "totalCents"> & { canceledAt: string | null })[];
+  orders: (Pick<typeof orders.$inferSelect, "id" | "trackingId" | "productId" | "totalCents" | "giftWrap"> & { canceledAt: string | null })[];
 };
 
 const dollars = (cents: number) => "$" + (cents / 100).toFixed(2);
@@ -23,6 +23,7 @@ function Storefront() {
   const [store, setStore] = useState<Store>();
   const [selection, setSelection] = useState("");
   const [coupon, setCoupon] = useState("");
+  const [giftWrap, setGiftWrap] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -37,7 +38,7 @@ function Storefront() {
       const response = await fetch(path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: product.id, coupon }),
+        body: JSON.stringify({ productId: product.id, coupon, giftWrap }),
       });
       if (!response.ok) {
         setNotice((await response.json()).error);
@@ -46,6 +47,7 @@ function Storefront() {
       setStore(await load());
       setNotice(message);
       setCoupon("");
+      if (path === "/api/orders") setGiftWrap(false);
     } catch {
       setNotice("Refresh to check your latest orders.");
     } finally {
@@ -91,6 +93,10 @@ function Storefront() {
             <input id="coupon" {...stylex.props(s.input)} disabled={busy} value={coupon}
               onChange={event => { setCoupon(event.target.value); setNotice(""); }} />
             <span {...stylex.props(s.detail)}>Use NIGHT20 for 20% off.</span>
+            <label>
+              <input type="checkbox" disabled={busy} checked={giftWrap} onChange={event => setGiftWrap(event.target.checked)} />
+              {" "}Add free gift wrapping
+            </label>
             <button disabled={busy} {...stylex.props(s.buy)}>Place order · {dollars(total)}</button>
             <span {...stylex.props(s.detail)}>Demo checkout. No payment required.</span>
             {notice && <span role="status">{notice}</span>}
@@ -99,7 +105,10 @@ function Storefront() {
             <h2 {...stylex.props(s.heading)}>Recent orders</h2>
             {store.orders.map(order => (
               <div key={order.id} {...stylex.props(s.row, s.order)}>
-                <span>{store.products.find(item => item.id === order.productId)?.name} · {dollars(order.totalCents)}</span>
+                <span>
+                  {store.products.find(item => item.id === order.productId)?.name} · {dollars(order.totalCents)}
+                  {order.giftWrap && " · Gift wrapped"}
+                </span>
                 {order.canceledAt ? <span {...stylex.props(s.detail)}>Canceled</span> :
                   <button type="button" disabled={busy} {...stylex.props(s.link)}
                     onClick={() => submit(`/api/orders/${order.id}/cancel`, "Order canceled.")}>Cancel</button>}

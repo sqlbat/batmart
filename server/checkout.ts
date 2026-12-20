@@ -4,14 +4,14 @@ import { orders, products, redemptions } from "../db/schema";
 
 export class CheckoutError extends Error {}
 
-export async function checkout(customerId: string, productId: string, coupon: string) {
+export async function checkout(customerId: string, productId: string, coupon: string, giftWrap = false) {
   if (coupon && coupon !== "NIGHT20") throw new CheckoutError("Unknown coupon.");
   return db.transaction(async tx => {
     const [product] = await tx.select().from(products).where(eq(products.id, productId));
     if (!product) throw new CheckoutError("Product unavailable.");
 
     const totalCents = coupon ? Math.round(product.priceCents * 0.8) : product.priceCents;
-    const [order] = await tx.insert(orders).values({ customerId, productId, totalCents }).returning();
+    const [order] = await tx.insert(orders).values({ customerId, productId, totalCents, giftWrap }).returning();
     if (coupon) {
       const [claim] = await tx.insert(redemptions)
         .values({ customerId, coupon, orderId: order.id })
